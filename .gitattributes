@@ -1,0 +1,9 @@
+* text=auto
+# Not in the zip players get
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.luaurc export-ignore
+/.vscode export-ignore
+/API.md export-ignore
+/types export-ignore
+/README.md export-ignore

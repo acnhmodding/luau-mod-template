@@ -1,0 +1,4 @@
+{
+    "languageMode": "strict",
+    "aliases": { "acnh": "./types/acnh", "struct": "./types/struct" }
+}
