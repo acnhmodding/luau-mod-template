@@ -1,5 +1,5 @@
 -- Says how many bells you have, in a window.
--- The launcher shows these lines as what the mod does.
+-- Players are shown these lines as what the mod does.
 local acnh = require("@acnh")
 local ui = require("@acnh/ui")
 
@@ -8,7 +8,7 @@ local settings = game.settings({
 })
 
 ui.onSequence(function(_, name)
-    print(`{name} opened`) -- in nx.log
+    print(`{name} opened`) -- in the log
 end)
 
 game.onFrame(function()

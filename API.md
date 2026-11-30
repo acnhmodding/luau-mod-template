@@ -1,6 +1,6 @@
 # API
 
-What a mod can use, in ACNH 3.0.3 with [ACNHRecomp](https://github.com/Nycolazs/ACNHRecomp). The editor knows the types.
+What a mod can use, in ACNH 3.0.3. The editor knows the types.
 
 | | |
 |---|---|
@@ -34,13 +34,13 @@ local settings = game.settings({
 })
 ```
 
-`settings.speed` always is what is chosen in the settings screen's Mods page (F1), kept in `config.ini`: read it when it
+`settings.speed` always is what the player chose, kept between plays: read it when it
 is needed. A hook stays, so it asks its setting whether to do something.
 
 A signature is `result(arguments)`, a letter each: `p` address, `l` s64, `i` s32, `u` u32, `b` bool, `f` f32, `d` f64,
 `v` nothing, `V` (a result) a vector of three f32. A 64-bit value past 2^53 is a `"0x..."` string.
 
-Errors are in the log (`nx.log`) with where they were, each once. A mod that fails while it loads is off: none of its
+Errors are in the log with where they were, each once. A mod that fails while it loads is off: none of its
 hooks and functions run. An item the game does not have is an error.
 
 Mods have no files, network or processes, and a run of more than 2 seconds is stopped, but they can write any of the
@@ -95,7 +95,7 @@ kept for as long as the game runs; in a hook, `types.Class.temp()` is gone with 
 
 ## While you write a mod
 
-Turn on "Load mods again when their files change" in the settings screen's Mods page (F1; `mods.reload = 1`). Saving a
+What runs the mods may load them again when their files change, if told to. Saving a
 `.luau` file of a mod that is on then replaces what it was, in the game as it is, and the screen says so or what is wrong
 with it. A file that is not Luau changes nothing: the mod goes on as it was. One that fails as it loads is off until the next.
 
