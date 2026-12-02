@@ -21,11 +21,12 @@ export type List = {
 export type Page = {
     class: string,
     sequence: any,
-    root: (self: any) -> Control?,
+    root: (self: any) -> any,
     pane: (self: any, path: string) -> any,
     list: (self: any, path: string) -> List,
     key: (self: any, button: string, hint: string | ((sequence: any) -> string?), f: (sequence: any, player: number) -> ()) -> (),
     takeKey: (self: any, button: string, hint: string | ((sequence: any) -> string?), f: (sequence: any, player: number) -> ()) -> (),
+    sound: (self: any, event: string) -> boolean,
     onFocus: (self: any, f: (control: any) -> ()) -> (),
     onDecide: (self: any, f: (control: any) -> ()) -> (),
     onReady: (self: any, f: (sequence: any) -> ()) -> (),

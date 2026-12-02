@@ -23,6 +23,8 @@ What a mod can use, in ACNH 3.0.3. The editor knows the types.
 | `acnh.actions.ShopBuyDone`, `acnh.queries.ShopHasBellCount` | What the game's events do and ask, by its names: `run`, `start`, `ask` take hooks, `get(name)` and `set(name, value)` are their parameters |
 | `require("@acnh/tables")` | The parameter tables: `tables.ItemParam:find("UniqueID", 123).Price = 1`, `acnh.hash(text)` for `.hshCstringRef` |
 | `require("@acnh/ui")` | `pages`, `pageOf(sequence)`, `onSequence(f(sequence, name))`, `onCommands(class, f)`, `useItem(...)`, `bubble(player, text)`, `onMap(f)`, `texture(name)`, see below |
+| `require("@acnh/screen")` | `new({ build })`: screens of a mod's own, of any parts; `prompt`, `choose`, `confirm`, `toast`, see below |
+| `require("@acnh/phone")` | `app({ name, icon, page or open, wipe })`, `close()`: the NookPhone's own apps, see below |
 | `require("./file")` | A file of the mod, from the folder of the one that asks (also `../`): what it returns, or `true` |
 
 ```lua
@@ -113,7 +115,7 @@ end)
 game.onUnload(putBack)
 ```
 
-The game has to start again for another `romfs/`, a layout that was made (`ui.onLayout`, the first `ui.onMap`), a list the
+The game has to start again for another `romfs/`, a layout that was made (`ui.onLayout`, the first `ui.onMap` or `phone.app`), a list the
 page did not have when it was built, and another mod. `mem.alloc` and `types.Class.new()` are not given back.
 
 ## Types
@@ -167,6 +169,7 @@ tables `rowCount()`. `player:hold(slot, animated?)` takes a tool out of the pock
 | `button:link(direction, target, line, last)` | A move from it focuses a button, or a line of a list |
 | `page:key(button, hint, f(sequence, player))` | A button the page does not use (`"zr"`); `hint` is for the bar at the bottom, a text or a function of the sequence for it |
 | `page:takeKey(button, hint, f)` | In place of what the page does with it, when it opens and there is a hint |
+| `page:sound(event)`, `ui.keyEvent("b")` | Plays what the page's sounds have for one of its events (`"KEY_B"`, `"UB_Decide"`), as a control of the game's does; false when it has no such event |
 | `page:list(path)` | A scroll list the layout has and the game does not use |
 | `list:setItems(count, selected)`, `list:setEnabled(on, mode)`, `list:relink()` | After `onReady` |
 | `list:slots()`, `list:button(slot)` | Its buttons |
@@ -178,8 +181,10 @@ tables `rowCount()`. `player:hold(slot, animated?)` takes a tool out of the pock
 `ui.command(like, text)` is another that does what `like` does, `ui.chosenCommand(popup)` tells them apart. `ui.useItem(pocket, slot, choose(commands))` does one of those of an item in the
 pockets, when it can be done now. `ui.openPockets(page, f(sequence))` opens the pockets over a page, `f` once they close. `sequence:requestState(name)` goes to a state as the game's do.
 
-`ui.onLayout("LMapMini", f(layout))` edits a layout of the game as it is made: `layout:copy(name, newName, part?)` is another
-pane like one there, drawn just before it, as another part's if given (`LMapIconPlayerS`). What it returns can be changed
+`ui.onLayout("LMapMini", f(layout))` edits a layout of the game as it is made: `layout:copy(name, newName, part?, before?)` is another
+pane like one there, drawn just before it or the pane `before`, as another part's if given (`LMapIconPlayerS`);
+`layout:pane(name)` is one there, `layout:material(name)` a material, and `layout:plain(name)` takes a pane's user data away
+(what fits it to its text). With another layout's name after `f`, only those that are its parts change. What they return can be changed
 (`visible`, `size`, `scale`, `translate`...). The pages that have it get a pane of that name.
 `control:find(name)` is what is drawn in a control (a `PartsCtrl`), at any depth: a `Pane` with `visible`, `alpha`,
 `translate`, `size`, `moveTo(x, y)`, `resize(scale)` and `tint(red, green, blue)`.
@@ -195,7 +200,9 @@ A part that fades in (its `N_InOut_00` starts at alpha 0) is not seen until its 
 `page:pane("/L_MapMini_00/L_MyPin_00").inOutState:setIn(true)`.
 
 `ui.texture("Layout_NpcIcon_cat23")` is the texture in that `Model/<name>.Nin_NX_NVN.zs` (the game's or a mod's), for
-`pane:show(texture)`: nil while it loads, so ask again, or when there is none. It is never unloaded: not for hundreds.
+`pane:show(texture)`: nil while it loads, so ask again, or when there is none. It stays loaded. `ui.borrow(name)` is the
+same until `:drop()`: `:info()` is the texture, and some time after no pane shows it, it is unloaded. Screens' images
+borrow theirs.
 
 `ui.onMap(f(corner))`: the marks to have on the island's map, the phone's or the one in the corner, while it shows.
 
@@ -209,6 +216,136 @@ ui.onMap(function(corner)
     end
     return marks
 end)
+```
+
+### Screens
+
+`require("@acnh/screen")` makes a screen of nothing but what a mod puts in it, when it opens: over the game, over one of its
+pages or over another screen.
+
+```lua
+local screen = require("@acnh/screen")
+
+local count = 0
+
+-- A component is a function that adds to a node
+local function bar(parent, width, get)
+    local back = parent:panel({ width = width, height = 30, radius = 15, color = { 220, 210, 190 } })
+    back:panel({
+        height = 30, radius = 15, color = { 120, 190, 90 },
+        width = function() return 30 + (width - 30) * get() end, -- asked each frame
+        x = function() return (30 - width) / 2 * (1 - get()) end,
+    })
+end
+
+local mine
+mine = screen.new({
+    keys = { x = { "Reset", function() count = 0 end } }, -- in the bar at the bottom
+    build = function(root) -- each time it opens: root is the 1920 by 1080, of 0, 0 in its middle
+        root:rect({ width = 1920, height = 1080, color = { 0, 0, 0 }, alpha = 0.5 })
+        local panel = root:panel({ width = 900, height = 600, radius = 48, color = { 255, 250, 230 } })
+        local column = panel:column({ width = 800 })
+        column:text(function() return `{count} of 10` end, { size = 64 })
+        bar(column, 800, function() return count / 10 end)
+        column:button({ text = "More", onPress = function() count = math.min(count + 1, 10) end })
+
+        local card -- a button that is only what is put in it
+        card = column:button({
+            width = 160, height = 160,
+            onFocus = function() card.face:tween({ scale = 1.1 }, 0.2, "back") end,
+            onBlur = function() card.face:tween({ scale = 1 }, 0.2) end,
+            onPress = function()
+                mine:go(function(other) other:text("B comes back", { size = 64 }) end)
+            end,
+        })
+        card.face = card:panel({ width = 160, height = 160, radius = 28 })
+        card.face:image({ texture = "Layout_NpcIcon_cat23", width = 120 })
+    end,
+})
+mine:open()
+```
+
+| A node has | |
+| --- | --- |
+| `group`, `rect`, `panel({ radius })` | nothing, a rectangle and one with round corners |
+| `image({ texture })` | `ui.texture`'s name |
+| `text(text, { size, align, wrap, room })` | a text, or a function for it. `room`: how many letters it can have (96 for one that changes) |
+| `button({ text, value, onPress, onFocus, onBlur, enabled })` | with `text` as the game's; without, what is put in it. `up`, `down`, `left`, `right`: the button the D-pad goes to, or false, instead of the nearest |
+| | `onLeft`, `onRight`: what the D-pad and the stick do there instead, again while held |
+| `toggle(text, get, set)`, `choice(text, values, get, set, { name })`, `number(text, get, set, { min, max, step, name })` | buttons for a value: as the bank app's, the name at the left and a button at the right, each half the row (or the button `valueWidth` wide) |
+| `slider(text, get, set, { min, max, step, name, icon })` | a number left and right change, as the music player's volume; `icon`: a texture before the name |
+| `input(text, get, set, { letters })` | a text, typed on the game's keyboard, as `toggle`. With `{ max, unit }`, a number typed on its number pad (as the bank app's), up to `max`: `get()` and `set(number)` |
+| `tabs(names, get, set)` | which page shows, that L and R change too: what `set` changes in the screen shows, otherwise it is built again. With `{ name, icon }` (`ui.texture`'s, at most 9), as the DIY app's |
+| `progress(get, { width, height, color, back })` | a bar, of 0 to 1 |
+| `list({ count, columns, rowHeight, gap, around, cell, text, value, onPress })` | a scroll of as many as it wants: only those that are seen are there (and `around` lines past them, 2), see below |
+| `column`, `row`, `grid({ columns })`, `space(size)` | where what is in them is: `gap`, `padding`, `align` (`"start"`, `"center"`, `"end"`, across), `grow` in a row |
+| `scroll({ width, height })` | a column that is cut, and moves to what has the cursor and with the right stick |
+| `part(layout, { onFrame })` | a layout of the game's that its others have as a part; its `control` is the game's. `onFrame(control, node)`: what the mod changes in its panes (`control:find("P_Icon_00")`), each frame |
+| `set(props)`, `tween(props, seconds, ease, done)` | changes it. `ease`: `"linear"`, `"in"`, `"out"`, `"inOut"`, `"back"` |
+| `remove()`, `clear()` | not in the screen any more; nothing in it |
+
+All have `x`, `y` (up is more), `width`, `height`, `scale`, `rotate`, `alpha`, `visible` and `color`, which can be functions. What
+is drawn first is under the rest. Nodes added or removed while it is open show at once, with the cursor where it was.
+
+| A screen has | |
+| --- | --- |
+| `open(over, player)`, `close()`, `isOpen` | over a page (of `ui`'s), whose buttons wait; without, the player does, and it does not open while they are busy. Over the phone's apps it opens and closes as the game's apps do there, the Critterpedia's (not with `comesOut = false`) |
+| `go(build, title)`, `back()`, `rebuild()`, `focus(button)`, `focus(list, index)` | something else in it, which B comes back from |
+| `key("x", text, f, { repeats, sound })` | what a button of the pad does, as `keys`; `text` false: not in the bar; `key("x", nil)`: nothing. It plays the screen's sound for the button (`"KEY_X"`), or for `sound` |
+| `sound(event)` | plays what the screen's sounds have for one of its events (`"KEY_X"`, `"TabCtrl_SelectNext"`) |
+| `held("zl")`, `stick("left")` | whether a button is held; how far right and up a stick is, -1 to 1 |
+| `screen.new({ onOpen, onClose, onUpdate, onBack, frame, color, title, guides, hold, fade })` | `onUpdate(seconds)`; `onBack` in place of closing; `frame(root)`: what is around all it shows, the node `build` gets; `hold = false`: the player can move |
+| `screen.new({ sounds = "MenuRecipe" })` | its sounds are those of a layout of the game's, as that layout's page has them: the cursor, A, B, L and R, the other buttons (`"KEY_X"`). The Critterpedia's (`"MenuBook"`) without; `false`: none |
+| `screen.new({ passive = true, build })` | only there to see, over all of the game until `close()`, also in other places: it takes no input |
+
+`screen.prompt({ text, letters }, done)` asks for a text (up to 32 letters); `screen.prompt({ max, title, unit }, done)` for a
+number, on the number pad, up to `max` (999,999,999), with what is typed over it as the Gyroid's. `screen.confirm(text, done, yes, no)` and
+`screen.choose({ text, choices }, done)` ask a question, over the screen that is or the game; `done(nil)` (or `false`) when
+the player does not answer. `screen.toast(text, seconds)` says something at the top, whatever the player does.
+
+The cells of a `list` are for another item as it moves, so what is in one is functions of `index()`:
+
+```lua
+column:list({
+    width = 1240, height = 560, columns = 8, rowHeight = 130, count = function() return #found end,
+    cell = function(cell, index)
+        cell:panel({ width = 130, height = 130, radius = 24 }):image({
+            width = 110, texture = function() return found[index()]:icon() end, -- an item's texture, as in the pockets
+        })
+    end,
+    onPress = function(index) print(found[index]:name()) end,
+})
+```
+
+`item:icon()` is one of some 600 textures, `item:picture()` the item's own, as in catalogs. `ui.texture` keeps all that were
+shown: not the second for a list of all items.
+
+`phone.app` adds an app to the NookPhone, after the game's. It opens what it wants, or has a page in the phone's own screen:
+
+```lua
+local phone = require("@acnh/phone")
+
+phone.app({
+    name = "Counter",
+    icon = "Layout_Counter", -- Model/<icon>.Nin_NX_NVN.zs, the game's or the mod's: modkit's tools/icon.py makes one of a picture
+    open = function(page) mine:open(page) end, -- B comes back to the phone; phone.close() puts it away
+    wipe = 4, -- optional: what covers the screen as it opens, as the game's apps: WipeDevice_Type's frame (0 to 20), the color
+              -- of its base (their icon is ours). 4 by default, which none of the game's apps has
+})
+
+phone.app({
+    name = "Small counter",
+    color = { 120, 110, 220 }, -- of its buttons
+    page = function(column, made) -- a scroll, as wide as the phone
+        column:text(function() return tostring(count) end, { size = 64 })
+        local row = column:row({ gap = 12 })
+        row:button({ text = "Less", onPress = function() count -= 1 end })
+        row:button({ text = "More", onPress = function() count += 1 end })
+        column:button({ text = "About", onPress = function()
+            made:go(function(other) other:text("Of a mod", { wrap = true }) end, "About")
+        end })
+    end,
+})
 ```
 
 `MapCtrl` is a map: `map:toMap(npc.body.position)` is where that is on it, for `moveTo`.
