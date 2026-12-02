@@ -655,6 +655,7 @@ export type Types = {
     LayoutTextures: ((address: any) -> types.LayoutTextures),
     LeaveEvent: ((address: any) -> types.LeaveEvent),
     ListBtnGroup: ((address: any) -> types.ListBtnGroup) & types.ListBtnGroupFunctions,
+    ListKeyHandler: ((address: any) -> types.ListKeyHandler),
     ListNode: ((address: any) -> types.ListNode),
     LoadIconPage: ((address: any) -> types.LoadIconPage) & types.LoadIconPageFunctions,
     LoadIconSeq: ((address: any) -> types.LoadIconSeq) & types.LoadIconSeqFunctions,

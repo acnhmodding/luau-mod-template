@@ -174,7 +174,7 @@ tables `rowCount()`. `player:hold(slot, animated?)` takes a tool out of the pock
 | `page:takeKey(button, hint, f)` | In place of what the page does with it, when it opens and there is a hint |
 | `page:sound(event)`, `ui.keyEvent("b")` | Plays what the page's sounds have for one of its events (`"KEY_B"`, `"UB_Decide"`), as a control of the game's does; false when it has no such event |
 | `page:list(path)` | A scroll list the layout has and the game does not use |
-| `list:setItems(count, selected)`, `list:setEnabled(on, mode)`, `list:relink()` | After `onReady`. `mode`: the game's, as its own call to the page's lists gives it (ScrollBtnListCtrl::disable) |
+| `list:setItems(count, selected)`, `list:setEnabled(on, mode)`, `list:relink()` | After `onReady`. `mode`: the list's `pauseButtonMode`, as the game's own call gives it |
 | `list:slots()`, `list:button(slot)` | Its buttons |
 | `list:onItem(f(op, slot, item, from))` | `op` is `render`, `move` or `clear` |
 | `list:onFocus(f(item))`, `list:onDecide(f(item))`, `list:onLeave(f(direction, line))` | `onLeave` returns a control |
