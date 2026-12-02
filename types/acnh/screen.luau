@@ -88,7 +88,7 @@ return (nil :: any) :: {
         done: (said: any) -> () -- a text, or a number with `max`; nil when not said
     ) -> (),
     choose: (options: { text: string, choices: { string }, color: Color? }, done: (index: number?) -> ()) -> (),
-    confirm: (text: string, done: (yes: boolean) -> (), yes: string?, no: string?) -> (),
+    confirm: (options: { text: string, yes: string?, no: string?, color: Color? }, done: (yes: boolean) -> ()) -> (),
     toast: (text: string, seconds: number?) -> (),
     isOver: (page: any) -> boolean,
     closeOver: (page: any) -> (),

@@ -10,6 +10,7 @@ type Scope = { get: (self: any) -> any, with: (self: any, value: any, f: (...any
 declare game: {
     base: number,
     version: string,
+    api: number,
     onFrame: (f: () -> ()) -> (),
     onUnload: (f: () -> ()) -> (),
     keep: <T>(name: string, value: T) -> T,

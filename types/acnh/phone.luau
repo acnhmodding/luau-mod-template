@@ -3,7 +3,6 @@ local screen = require("./screen")
 
 export type App = {
     name: string, icon: string?, color: screen.Color?, page: screen.Build?, open: ((page: any) -> ())?,
-    wipe: number?, -- with open: WipeDevice_Type's frame, 0 to 20 (4)
 }
 
 return (nil :: any) :: {

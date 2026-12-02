@@ -10,6 +10,7 @@ What a mod can use, in ACNH 3.0.3. The editor knows the types.
 | `game.hook(address, signature, f)` | `f(original, ...)` instead of a game function, while the mod loads. When it fails the original runs |
 | `game.callback(signature, f)` | An address the game can call (a delegate, a vtable entry), while the mod loads |
 | `game.base`, `game.version` | Where main is, the game's version |
+| `game.api` | The version of what mods can use, this and the game's libraries (1). It goes up when one of them changes in a way a mod could notice |
 | `mem.read(type, address)`, `mem.write(type, address, value)` | `u8` `s8` `u16` `s16` `u32` `s32` `u64` `s64` `f32` `f64` `bool` |
 | `mem.copy(to, from, size)` | |
 | `mem.string(address, max)`, `mem.utf16(address, units)`, `mem.setutf16(address, units, text)` | Text |
@@ -18,13 +19,13 @@ What a mod can use, in ACNH 3.0.3. The editor knows the types.
 | `game.scope()` | What holds while something runs, see below |
 | `game.settings(list)` | What the player can change while it plays, see below |
 | `overlay.window(title, f)`, `overlay.text(s)`, `overlay.button(label)`, `overlay.checkbox(label, on)`, `overlay.number(label, value, step)`, `overlay.integer(label, value)`, `overlay.input(label, text)`, `overlay.color(label, r, g, b, a)`, `overlay.section(label, f)` | A window, shown as long as it is called each frame; those with a value return what the user made it, and `f` runs while its section is open |
-| `require("@struct")` | Typed memory and functions, see below |
+| `require("@struct")` | Typed memory and functions, see below. A library with a part of its name that starts with `_` (`@acnh/_keyboard`) is only for the others |
 | `require("@acnh")` | `land()`, `players()`, `resident(index)`, `me()` (the save), `villagers()`, `player()`, `actors(class)`, `watch(class, make)`, `stage()` (the world), `types`, `define(classes)`, `is(object, class)`, `cast(object)`, `store(make)`, `item(id, count)`, `message(file, label)` (a text of the game's, in its language) (3.0.3) |
 | `acnh.actions.ShopBuyDone`, `acnh.queries.ShopHasBellCount` | What the game's events do and ask, by its names: `run`, `start`, `ask` take hooks, `get(name)` and `set(name, value)` are their parameters |
 | `require("@acnh/tables")` | The parameter tables: `tables.ItemParam:find("UniqueID", 123).Price = 1`, `acnh.hash(text)` for `.hshCstringRef` |
 | `require("@acnh/ui")` | `pages`, `pageOf(sequence)`, `onSequence(f(sequence, name))`, `onCommands(class, f)`, `useItem(...)`, `bubble(player, text)`, `onMap(f)`, `texture(name)`, see below |
 | `require("@acnh/screen")` | `new({ build })`: screens of a mod's own, of any parts; `prompt`, `choose`, `confirm`, `toast`, see below |
-| `require("@acnh/phone")` | `app({ name, icon, page or open, wipe })`, `close()`: the NookPhone's own apps, see below |
+| `require("@acnh/phone")` | `app({ name, icon, page or open })`, `close()`: the NookPhone's own apps, see below |
 | `require("./file")` | A file of the mod, from the folder of the one that asks (also `../`): what it returns, or `true` |
 
 ```lua
@@ -139,6 +140,8 @@ end)
 A view's fields read and write the game's memory and its functions call the game. While the mod loads,
 `types.Class.f:before(f)`, `:after(f)` and `:replace(f(original, ...))` hook a function; a virtual of a class with a known
 vtable (every page, control and sequence) only for objects of exactly that class. The whole grammar is [below](#struct).
+A field or virtual named by its offset (`ptr10` at 0x10, `flag568`, `vf260Retnull`) is not known yet: it may be renamed, or
+its type changed, once it is.
 Arrays of the game count from 0, Luau tables from 1. A type is also for a single bit (`locked = "0x200 bit9"`), many (`had = "0x0 bit[15008]"`) and an
 enum (`{ enum = "u32", values = { up = 0, down = 1 } }`, read and written as `"up"`): offsets, masks and addresses are
 only in definitions.
@@ -171,7 +174,7 @@ tables `rowCount()`. `player:hold(slot, animated?)` takes a tool out of the pock
 | `page:takeKey(button, hint, f)` | In place of what the page does with it, when it opens and there is a hint |
 | `page:sound(event)`, `ui.keyEvent("b")` | Plays what the page's sounds have for one of its events (`"KEY_B"`, `"UB_Decide"`), as a control of the game's does; false when it has no such event |
 | `page:list(path)` | A scroll list the layout has and the game does not use |
-| `list:setItems(count, selected)`, `list:setEnabled(on, mode)`, `list:relink()` | After `onReady` |
+| `list:setItems(count, selected)`, `list:setEnabled(on, mode)`, `list:relink()` | After `onReady`. `mode`: the game's, as its own call to the page's lists gives it (ScrollBtnListCtrl::disable) |
 | `list:slots()`, `list:button(slot)` | Its buttons |
 | `list:onItem(f(op, slot, item, from))` | `op` is `render`, `move` or `clear` |
 | `list:onFocus(f(item))`, `list:onDecide(f(item))`, `list:onLeave(f(direction, line))` | `onLeave` returns a control |
@@ -299,7 +302,7 @@ is drawn first is under the rest. Nodes added or removed while it is open show a
 | `screen.new({ passive = true, build })` | only there to see, over all of the game until `close()`, also in other places: it takes no input |
 
 `screen.prompt({ text, letters }, done)` asks for a text (up to 32 letters); `screen.prompt({ max, title, unit }, done)` for a
-number, on the number pad, up to `max` (999,999,999), with what is typed over it as the Gyroid's. `screen.confirm(text, done, yes, no)` and
+number, on the number pad, up to `max` (999,999,999), with what is typed over it as the Gyroid's. `screen.confirm({ text, yes, no }, done)` and
 `screen.choose({ text, choices }, done)` ask a question, over the screen that is or the game; `done(nil)` (or `false`) when
 the player does not answer. `screen.toast(text, seconds)` says something at the top, whatever the player does.
 
@@ -329,8 +332,6 @@ phone.app({
     name = "Counter",
     icon = "Layout_Counter", -- Model/<icon>.Nin_NX_NVN.zs, the game's or the mod's: modkit's tools/icon.py makes one of a picture
     open = function(page) mine:open(page) end, -- B comes back to the phone; phone.close() puts it away
-    wipe = 4, -- optional: what covers the screen as it opens, as the game's apps: WipeDevice_Type's frame (0 to 20), the color
-              -- of its base (their icon is ours). 4 by default, which none of the game's apps has
 })
 
 phone.app({

@@ -8,6 +8,7 @@ type Def = {
     fields: { [string]: string }?,
     methods: { [string]: string }?,
     functions: { [string]: string }?,
+    own: { [string]: string }?,
     virtuals: { [string]: string }?,
     vtable: number?,
     lua: { [string]: (...any) -> ...any }?,
