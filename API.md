@@ -121,7 +121,7 @@ page did not have when it was built, and another mod. `mem.alloc` and `types.Cla
 
 ## Types
 
-`acnh.types` has the save, NookKit's classes and every page, control, sequence and actor of main (over 1500 classes). A mod adds what
+`acnh.types` has the save, the UI's and sead's classes and every page, control, sequence and actor of main (over 1500 classes). A mod adds what
 it found, also to one of them:
 
 ```lua
